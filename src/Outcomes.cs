@@ -40,12 +40,13 @@ namespace KrumitAccess
             if (run != dungeon)
             {
                 dungeon = run;
+                arrivals.NewDungeon();
                 ClearTargets();
                 ResetActions();
                 previousHp = run?.Hero?.CurrentHp ?? 0;
                 previousGold = run?.Gold ?? 0;
                 cell = 0;
-                ContextChanged(Top, BoardOpen);
+                if (!MainOpen) ContextChanged(Top, BoardOpen);
             }
             if (run?.Hero != null)
             {

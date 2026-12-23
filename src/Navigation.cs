@@ -6,7 +6,6 @@ using UnityEngine.UI;
 using Code.dungeon;
 using Code.dungeon.ui;
 using static KrumitAccess.Words;
-using Object = UnityEngine.Object;
 
 namespace KrumitAccess
 {
@@ -20,8 +19,8 @@ namespace KrumitAccess
         Tile lastSlot, hover;
         float announceAt, retryAt;
         int previousSelection = -1;
-        GameObject previousMenu;
-        float pollAt;
+        bool onMain;
+        readonly ArrivalSpeech arrivals = new ArrivalSpeech();
 
         static DungeonState Run => CurrentRun.Dungeon;
         static Hero Hero => Run?.Hero ?? CurrentRun.Meta?.Hero;
@@ -39,7 +38,7 @@ namespace KrumitAccess
         {
             get
             {
-                if (Top != null || instance.travel) return false;
+                if (Top != null || instance.travel || instance.MainOpen) return false;
                 var run = Run;
                 if (run?.Board?.Tiles?.Count != 9 || !ViewLocator.Instance || !ViewLocator.Instance.BoardView ||
                     !ViewLocator.Instance.BoardView.gameObject.activeInHierarchy) return false;
@@ -169,6 +168,8 @@ namespace KrumitAccess
             var t = Top;
             if (reviewing) return finalBoard.Focus;
             if (t == null && travel) return TravelText();
+            if (t == null && MainOpen) return menu.Read();
+            if (t == null && !BoardOpen) return "Loading";
             if (t is BossIntroScene intro)
                 return BossAnnouncement(intro.Boss?.FancyBossName, intro.Boss == null ? "" : Cards.Name(intro.Boss),
                     intro.Quote && !string.IsNullOrWhiteSpace(intro.Quote.text) ? intro.Quote.text : intro.Boss?.Quote);
@@ -240,15 +241,17 @@ namespace KrumitAccess
             if (Top is ConfirmHeroScreen confirm) { Say(RunSetup.Confirmation(confirm)); return; }
             if (Top is SelectHeroScene) { Say(menu.Read()); return; }
             if (Top == null && travel) { Say(TravelText()); return; }
+            if (Top == null && MainOpen) { Say(Join("Main menu", Menus.TextOf(mainMenu.gameObject))); return; }
             if (reviewing) { Say(finalBoard.All); return; }
             if (Top is ScoreCalculationDialog || Top is ResultPanel || Top is BossIntroScene) { Say(FocusDescription()); return; }
             string text = Join(Menus.Roots(Top).Select(Menus.TextOf).ToArray());
-            if (string.IsNullOrEmpty(text) && Top == null && !BoardOpen)
-                text = Join(Object.FindObjectsByType<Graphic>(FindObjectsSortMode.None)
-                    .Where(x => (x is Text || x is TMPro.TMP_Text) && Menus.Visible(x))
-                    .OrderByDescending(x => x.transform.position.y)
-                    .Select(x => x is Text label ? label.text : ((TMPro.TMP_Text)x).text).Take(45).ToArray());
             Say(string.IsNullOrEmpty(text) ? FocusDescription() : text);
+        }
+
+        void SyncContext(StackableUi top, bool board)
+        {
+            if (!ReferenceEquals(top, observed) || board != onBoard || (top == null && MainOpen) != onMain)
+                ContextChanged(top, board);
         }
 
         void ContextChanged(StackableUi top, bool board)
@@ -258,6 +261,7 @@ namespace KrumitAccess
             reviewing = false;
             breakdown = top is ScoreCalculationDialog score ? ReadRows(score) : null;
             onBoard = board;
+            onMain = top == null && MainOpen;
             menu.Reset();
             hover = lastSlot = null;
             hud = false;
@@ -281,21 +285,17 @@ namespace KrumitAccess
             var t = Top;
             var now = Time.unscaledTime;
             bool board = BoardOpen;
-            if (!ReferenceEquals(t, observed) || board != onBoard) ContextChanged(t, board);
+            SyncContext(t, board);
             if (t is DailyChallengeDialog daily) { TrackDaily(daily); return; }
             if (t == null && travel) { TrackMap(); return; }
+            // An empty stack also occurs before the title screen, during travel,
+            // and after the last monster falls. Ignore controls left in the scene.
+            if (t == null && !board && !onMain) { announceAt = 0; return; }
             if (t is DungeonCompletionView && !victorySpoken)
             {
                 // The reward text is already populated. The button slides in later.
                 victorySpoken = true;
                 Say(Join("Dungeon complete", FocusDescription()), true);
-            }
-            if (t == null && !board && now >= pollAt && (!previousMenu || !previousMenu.activeInHierarchy))
-            {
-                pollAt = now + 0.5f;
-                var main = Object.FindAnyObjectByType<MainMenuButtons>();
-                var root = main ? main.gameObject : null;
-                if (!ReferenceEquals(root, previousMenu)) { previousMenu = root; ContextChanged(t, board); }
             }
             if (t is Tutorials.Tutorial) { announceAt = 0; return; }
             if (Busy(t)) return;
@@ -317,7 +317,8 @@ namespace KrumitAccess
                 if (Choice(t) && !PrepareChoice(t)) return;
                 if (!board && !(t is BattleScene) && !Choice(t) && !(t is BuyItemView))
                 {
-                    menu.Scan(t);
+                    if (onMain && (!Menus.Visible(mainMenu.StartButton) || string.IsNullOrWhiteSpace(mainMenu.StartText.text))) return;
+                    menu.Scan(t, main: mainMenu);
                     if (Direct(t) &&
                         !(t is ResultPanel waiting && !waiting.Ready) && !menu.HasFocus && now < retryAt)
                     { announceAt = now + 0.03f; return; }
@@ -337,8 +338,11 @@ namespace KrumitAccess
                         result.Announced = true;
                     }
                     if (t is DungeonCompletionView) label = menu.Read();
-                    Logger.LogInfo($"Focus: {(location.Length == 0 ? "Transition" : location)}, controls {menu.Count}, spoken text length {label?.Length ?? 0}");
-                    if (!string.IsNullOrEmpty(label)) Say(board || t is DungeonCompletionView ? label : Join(location, label), false);
+                    if (string.IsNullOrEmpty(label)) return;
+                    string message = onMain ? arrivals.Home(label) : board ? arrivals.Board(label) :
+                        t is DungeonCompletionView ? label : Join(location, label);
+                    Logger.LogInfo($"Focus: {location}, controls {menu.Count}, spoken text length {message.Length}");
+                    Say(message, false);
                 }
             }
             else if (announceAt == 0 && (Choice(t) || t is BuyItemView))
@@ -361,20 +365,21 @@ namespace KrumitAccess
                 menu.Scan(null, true);
                 if (!menu.HasFocus) { hud = false; Say("No extra controls"); return; }
             }
-            Say(Join(hud ? "Dungeon controls" : "", FocusDescription()));
+            Say(FocusDescription());
         }
 
         bool Handle(bool pressedConfirm, bool releasedConfirm = false)
         {
             var top = Top;
             bool board = BoardOpen;
-            if (!ReferenceEquals(top, observed) || board != onBoard) ContextChanged(top, board);
+            SyncContext(top, board);
             if (top == null && travel)
             {
                 if (!pressedConfirm && !releasedConfirm) Say(TravelText());
                 return true; // NavigableMap.Update owns the native confirmation.
             }
             if (top is Tutorials.Tutorial) return false;
+            if (top == null && !board && !onMain) return false;
             if (ResultPage(top) && HandleResults(top, pressedConfirm)) return true;
             if (top == null && Targeting) { Consume(); HandleTarget(pressedConfirm); return true; }
             if (Choice(top)) { HandleChoice(top, pressedConfirm); return true; }
@@ -420,7 +425,7 @@ namespace KrumitAccess
                 return true;
             }
             var before = menu.FocusedControl;
-            menu.Scan(hud ? null : top, hud);
+            menu.Scan(hud ? null : top, hud, mainMenu);
             if (!menu.HasFocus) return Direct(top);
             Consume();
             hover = lastSlot = null;

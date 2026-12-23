@@ -96,6 +96,20 @@ static class Program
 
     static void CheckMenus()
     {
+        foreach (string action in new[] { "Start quest", "Resume quest" })
+        {
+            var arrival = new ArrivalSpeech();
+            Check(arrival.Home("") == "" && arrival.Home(action) ==
+                "Main menu. " + action + ". Arrows to browse. Space to select", "Main menu opening");
+            Check(arrival.Home(action) == "Main menu. " + action, "Menu returns skip the hint");
+            for (int i = 0; i < 2; i++)
+            {
+                arrival.NewDungeon();
+                Check(arrival.Board("") == "" && arrival.Board("Sword") == "Dungeon board. Sword", "Board ready");
+                Check(arrival.Board("Potion") == "Potion", "Returning to the same board");
+            }
+        }
+        Console.WriteLine("PASS. Start and Resume, one-time hints, board entry and returning from combat.");
         Check(MenuText.UseCost(3,2) == "3 gold to use. Not enough gold" &&
             MenuText.UseCost(3,3) == "3 gold to use" && MenuText.UseCost(5,null) == "5 gold to use", "Use cost");
         Check(MenuText.Explorer(Array.Empty<string>()) == "No options on" &&

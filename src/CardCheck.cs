@@ -28,7 +28,7 @@ namespace KrumitAccess
                 if (budget.ElapsedMilliseconds >= 4)
                 {
                     yield return null;
-                    if (!previousMenu || !previousMenu.activeInHierarchy || Top != null)
+                    if (!MainOpen || Top != null)
                     {
                         Logger.LogInfo("Card check stopped on leaving main menu");
                         yield break;

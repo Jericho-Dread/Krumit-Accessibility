@@ -64,6 +64,7 @@ try {
         'Code.dungeon.ui.ScoreCalculationDialog' = 'contentRoot Show Create'
         'Code.dungeon.ui.ScoreCalculationRow' = 'label value'
         UiStackManager = 'Peek Pop'
+        MainMenuButtons = 'StartButton StartText DoIntroAnimation DoOutroAnimation'
         Cleanup = 'Reset'
     }
     foreach ($name in $bindings.Keys) {
@@ -113,6 +114,11 @@ try {
     Assert-GameCalls SummaryScreen OnDismiss @('Invoke','AddPopListener')
     Assert-GameCalls UiStackManager Pop @('OnDismiss','Invoke','OnGainFocus')
     Assert-GameCalls SceneNavigator StartGoToMainMenu @('DismissAll','Reset')
+    Assert-GameCalls MainMenuScene Show @('Load','Create','Show')
+    Assert-GameCalls MainMenuButtons Show @('DoIntroAnimation')
+    Assert-GameCalls MainMenuButtons Dismiss @('DoOutroAnimation')
+    Assert-GameCalls PostDungeon SetupBottomBar @('Push')
+    Write-Output 'PASS. Main menu opening and closing, save loading and post-dungeon screen bindings.'
     Assert-GameCalls DeathPredictor SyncBattle @('ShowDeathIndicator')
     Assert-GameCalls BattleScene ShowFightButton @('SyncBattle')
     Assert-GameCalls SelectTileInBeltTask ExecuteLogic @('SyncBattle')

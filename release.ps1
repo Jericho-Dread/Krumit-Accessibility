@@ -11,9 +11,9 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 if ((Get-FileHash -LiteralPath $LoaderZip).Hash -ne '82F9878551030F54657792C0740D9D51A09500EEAE1FBA21106B0C441E6732C4') { throw 'Unexpected BepInEx archive' }
 if ((Get-FileHash -LiteralPath $DoorstopSource).Hash -ne '7F0C963104AA08BF5FEFEF8FF85E7FECD8306838F5AF3101487D9DB4E9188D63') { throw 'Unexpected Doorstop source archive' }
 $plugin = Join-Path $PSScriptRoot 'bin\Release\net472\Krumit.Accessibility.dll'
-if ([Reflection.AssemblyName]::GetAssemblyName($plugin).Version.ToString(3) -ne '0.7.0') { throw 'Build 0.7.0 before packaging' }
+if ([Reflection.AssemblyName]::GetAssemblyName($plugin).Version.ToString(3) -ne '0.7.1') { throw 'Build 0.7.1 before packaging' }
 if ((Get-FileHash -LiteralPath "$PSScriptRoot\lib\prism.dll").Hash -ne 'ADBE41D4C01435B3093C57B72C3E337394348D7C40EC4D22B98D9E29CC149697') { throw 'Unexpected Prism DLL' }
-$target = Join-Path $PSScriptRoot 'dist\Krumit.Accessibility-0.7.0-win-x64.zip'
+$target = Join-Path $PSScriptRoot 'dist\Krumit.Accessibility-0.7.1-win-x64.zip'
 $files = [ordered]@{
     'README.md' = "$PSScriptRoot\README.md"
     'BepInEx/plugins/Krumit.Accessibility.dll' = $plugin

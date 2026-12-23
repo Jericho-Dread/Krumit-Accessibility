@@ -11,6 +11,22 @@ namespace KrumitAccess
         NavigableMap travel;
         string destination, mapDescription;
         bool mapReady, victorySpoken;
+        MainMenuButtons mainMenu;
+        bool MainOpen => mainMenu && mainMenu.isActiveAndEnabled;
+
+        // The home screen is not on the modal stack. Its buttons are reused,
+        // and stay active for most of a second after dismissal starts.
+        [HarmonyPostfix, HarmonyPatch(typeof(MainMenuButtons), nameof(MainMenuButtons.DoIntroAnimation))]
+        static void HomeOpened(MainMenuButtons __instance)
+        {
+            if (Enabled) instance.mainMenu = __instance;
+        }
+
+        [HarmonyPrefix, HarmonyPatch(typeof(MainMenuButtons), nameof(MainMenuButtons.DoOutroAnimation))]
+        static void HomeClosed(MainMenuButtons __instance)
+        {
+            if (Enabled && instance.mainMenu == __instance) instance.mainMenu = null;
+        }
 
         // The path starts at home, so its goal index is one ahead of the
         // dungeon index. Use the same destination as VisitMapNodeView.Sync.
@@ -72,16 +88,7 @@ namespace KrumitAccess
         string ScreenName(StackableUi screen, bool board)
         {
             if (board) return "Dungeon board";
-            if (screen == null)
-            {
-                if (previousMenu && previousMenu.activeInHierarchy) return "Main menu";
-                if (travel) return "World map";
-                if (menu.Owner is StackableUi owner) return ScreenName(owner, false);
-                if (Run?.Hero != null) return Join(CurrentRun.Meta?.CurrentDungeon?.Name, "Dungeon controls");
-                // During transitions only the visible control itself may have
-                // a meaningful name. Don't read a generic engine label.
-                return "";
-            }
+            if (screen == null) return travel ? "World map" : MainOpen ? "Main menu" : "";
             if (screen is BattleScene) return "Battle";
             if (screen is ChooseModeDialog) return "Choose a game mode";
             if (screen is MutationDialog) return Join("Mutation mode", SetupText.MutationHelp);

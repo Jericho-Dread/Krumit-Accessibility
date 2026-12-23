@@ -12,7 +12,7 @@ using static KrumitAccess.Words;
 
 namespace KrumitAccess
 {
-    [BepInPlugin(Id, "Krumit's Tale Accessibility", "0.7.0")]
+    [BepInPlugin(Id, "Krumit's Tale Accessibility", "0.7.1")]
     public sealed partial class Plugin : BaseUnityPlugin
     {
         const string Id = "local.krumit.accessibility";
@@ -46,10 +46,10 @@ namespace KrumitAccess
         bool checkSetup;
         void Start()
         {
-            Connect();
+            Connect(true);
             checkSetup = File.Exists(Path.Combine(Paths.BepInExRootPath, "KrumitAccess", "CheckSetup.txt"));
         }
-        void Connect()
+        void Connect(bool startup = false)
         {
             try
             {
@@ -57,7 +57,7 @@ namespace KrumitAccess
                 var path = Path.Combine(Paths.BepInExRootPath, "KrumitAccess", "prism.dll");
                 voice = new Speech(() => new Prism(path), speechLog.Enqueue);
                 muted = false;
-                Say("Krumit's Tale accessibility. F1 for help.");
+                Say(startup ? "Loading Krumit's Tale. F1 for help." : "Screen reader reconnected.");
             }
             catch (Exception ex) { Logger.LogError(ex); }
         }
@@ -102,7 +102,7 @@ namespace KrumitAccess
         static int DX => Press(KeyCode.LeftArrow) ? -1 : Press(KeyCode.RightArrow) ? 1 : 0;
         static int DY => Press(KeyCode.UpArrow) ? -1 : Press(KeyCode.DownArrow) ? 1 : 0;
         static StackableUi Top => UiStackManager.Peek("tutorial") ?? UiStackManager.Peek("main") ?? instance?.results;
-        static bool BeltAllowed => Top is BattleScene || Top == null && !instance.travel;
+        static bool BeltAllowed => Top is BattleScene || BoardOpen;
 
         readonly ChoiceInput keys = new ChoiceInput();
         static int Pressed => (Press(KeyCode.Space) ? 1 : 0) | (Press(KeyCode.Return) ? 2 : 0) | (Press(KeyCode.KeypadEnter) ? 4 : 0);
@@ -276,7 +276,7 @@ namespace KrumitAccess
                 FlushActions();
                 Track();
                 if (Editing) return;
-                if (checkSetup && previousMenu && previousMenu.activeInHierarchy && Top == null)
+                if (checkSetup && MainOpen && Top == null)
                 {
                     checkSetup = false;
                     CheckRunSetup();

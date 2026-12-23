@@ -1,11 +1,11 @@
-# Krumit's Tale Accessibility 0.7.0
+# Krumit's Tale Accessibility 0.7.1
 
 This Windows x64 BepInEx 5 plugin adds spoken menus, card details and keyboard controls to the Steam version of Meteorfall Krumit's Tale. It uses Prism 0.18.4 and the screen reader that Prism selects. Start NVDA before the game. After the startup announcement, press F1 for help. Press R to hear the current selection.
 
 ## Install on Windows
 
 1. Install Meteorfall Krumit's Tale through Steam, then close the game.
-2. [Download the complete Windows x64 release](https://github.com/Jericho-Dread/Krumit-Accessibility/releases/download/v0.7.0/Krumit.Accessibility-0.7.0-win-x64.zip). On the releases page choose the file ending in **win-x64.zip** under Assets. The GitHub source archives are for developers.
+2. [Download the complete Windows x64 release](https://github.com/Jericho-Dread/Krumit-Accessibility/releases/download/v0.7.1/Krumit.Accessibility-0.7.1-win-x64.zip). On the releases page choose the file ending in **win-x64.zip** under Assets. The GitHub source archives are for developers.
 3. Extract the ZIP to a temporary folder. It includes BepInEx 5.4.23.5, Prism, the mod, this README and third-party notices. You do not need to download an NVDA controller DLL.
 4. In your Steam Library, open the game's context menu and choose **Manage**, then **Browse local files**. You should find `krumit.exe`. If BepInEx 5 x64 is already installed, skip to step 6.
 5. On a fresh install, copy the **contents** of the extracted folder directly into the folder containing `krumit.exe`. Check that `winhttp.dll` and `doorstop_config.ini` sit beside the executable. The paths below must have only one BepInEx folder.
@@ -13,7 +13,13 @@ This Windows x64 BepInEx 5 plugin adds spoken menus, card details and keyboard c
    - `BepInEx\plugins\Krumit.Accessibility.dll`
    - `BepInEx\KrumitAccess\prism.dll`
 6. **If you already use BepInEx 5 x64 for Unity Mono**, copy only the extracted `BepInEx\KrumitAccess` folder and `BepInEx\plugins\Krumit.Accessibility.dll` into the matching locations. Replace the previous mod files. Keep your loader, other plugins and configuration.
-7. Start NVDA and launch the game through Steam. Listen for “Krumit's Tale accessibility.” Press **F1** for help, **R** to repeat focus, or **F2** to reconnect Prism.
+7. Start NVDA and launch the game through Steam. Listen for “Loading Krumit's Tale. F1 for help.” Press **R** to repeat focus or **F2** to reconnect Prism.
+
+## Startup and transitions
+
+When the main menu opens, you hear **Main menu**, the game's Start or Resume option, then “Arrows to browse. Space to select.” The hint plays once per launch. **F4** reads the main menu text.
+
+While screens change, the mod skips leftover buttons. The map announces the destination. When the board becomes playable, you hear **Dungeon board** followed by the focused tile. Returning from a fight or closing a card reads the tile without repeating the heading. Press **Tab** to explore additional controls.
 
 To disable the mod, close the game and move `Krumit.Accessibility.dll` out of `BepInEx\plugins`. To remove the mod's remaining files, remove `BepInEx\KrumitAccess`. Keep BepInEx if other mods use it.
 

@@ -44,7 +44,6 @@ namespace KrumitAccess
         StackableUi setup;
         public Tile Card => Current?.Tile;
         public Component FocusedControl => Current?.Target;
-        public StackableUi Owner => Current?.Target.GetComponentsInParent<MonoBehaviour>().OfType<StackableUi>().FirstOrDefault();
         Entry Current => entries.Count > index && entries[index].Target ? entries[index] : null;
         public bool HasFocus => Current != null;
         public int Count => entries.Count;
@@ -128,13 +127,13 @@ namespace KrumitAccess
               c is BeltItemTapListener || c is SelectTileOnBoardBehavior || c is ShowMonsterInfoOnTap ||
               c is Defended || c is StandaloneDialog || c is DialogBottomBar || c.GetType().Name == "DebugListener");
 
-        public void Scan(StackableUi top, bool hud = false)
+        public void Scan(StackableUi top, bool hud = false, MainMenuButtons main = null)
         {
             var old = Current?.Target;
             entries.Clear();
             deckTotal = 0;
             setup = top is MutationDialog || top is ExplorerDialog || top is ConfirmHeroScreen ? top : null;
-            rewardMenu = top is SelectRewardOverviewDialog || top is DungeonCompletionView ||
+            rewardMenu = top == null && !hud || top is SelectRewardOverviewDialog || top is DungeonCompletionView ||
                 top is ChooseModeDialog || top is NewPrestigeLevelDialog || top is KrumitsNotes;
             if (top is ResultPanel result)
             {
@@ -227,8 +226,9 @@ namespace KrumitAccess
                 foreach (var tile in CurrentRun.Dungeon.Belt.Tiles)
                     if (tile?.View) Add(tile.View.GetComponent<SelectThisItemToReplaceBehavior>());
             }
-            else if (top == null && !hud && Object.FindAnyObjectByType<MainMenuButtons>() is MainMenuButtons main)
+            else if (top == null && !hud)
             {
+                if (!main || !main.isActiveAndEnabled) { index = 0; return; }
                 Add(main.StartButton, main.StartText.text);
                 Add(main.RunHistoryButton, main.RunHistoryText.text);
                 Add(main.DailyChallengeButton, main.DailyChallengeText.text);
@@ -241,7 +241,7 @@ namespace KrumitAccess
             else if (!ScanSecondary(top))
             {
                 var roots = Roots(top).Distinct().ToArray();
-                IEnumerable<MonoBehaviour> controls = roots.Length == 0
+                IEnumerable<MonoBehaviour> controls = hud
                     ? Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None).Where(Control).OrderByDescending(x => x.transform.position.y).ThenBy(x => x.transform.position.x)
                     : roots.SelectMany(x => x.GetComponentsInChildren<MonoBehaviour>()).Where(Control);
                 foreach (var c in controls)

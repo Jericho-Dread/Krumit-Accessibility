@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Path "$stage\KrumitAccess","$stage\plugins" -Force
 Copy-Item -LiteralPath 'lib\prism.dll','lib\NOTICE','lib\LICENSES' -Destination "$stage\KrumitAccess" -Recurse -Force
 Copy-Item -LiteralPath 'bin\Release\net472\Krumit.Accessibility.dll' -Destination "$stage\plugins" -Force
 Copy-Item -LiteralPath 'README.md' -Destination 'dist\README.md' -Force
-Compress-Archive -LiteralPath 'dist\BepInEx','dist\README.md' -DestinationPath 'dist\Krumit.Accessibility-0.7.0-plugin.zip' -Force
+Compress-Archive -LiteralPath 'dist\BepInEx','dist\README.md' -DestinationPath 'dist\Krumit.Accessibility-0.7.1-plugin.zip' -Force
 if ($Install) {
     if (Get-Process -Name krumit -ErrorAction SilentlyContinue) { throw 'Exit Krumit before updating.' }
     $destination = Join-Path $GameDir 'BepInEx'

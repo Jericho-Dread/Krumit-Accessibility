@@ -2,6 +2,28 @@ using static KrumitAccess.Words;
 
 namespace KrumitAccess
 {
+    internal sealed class ArrivalSpeech
+    {
+        bool visitedHome, visitedBoard;
+        public void NewDungeon() => visitedBoard = false;
+
+        public string Home(string option)
+        {
+            if (string.IsNullOrWhiteSpace(option)) return "";
+            string hint = visitedHome ? "" : "Arrows to browse. Space to select";
+            visitedHome = true;
+            return Join("Main menu", option, hint);
+        }
+
+        public string Board(string tile)
+        {
+            if (string.IsNullOrWhiteSpace(tile)) return "";
+            if (visitedBoard) return tile;
+            visitedBoard = true;
+            return Join("Dungeon board", tile);
+        }
+    }
+
     internal static class MenuText
     {
         public static string UseCost(int price, int? gold) =>

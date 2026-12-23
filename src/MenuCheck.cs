@@ -66,6 +66,12 @@ namespace KrumitAccess
 
                 var explorer = Copy<ExplorerDialog>(Assets.PreDungeonAssets.ExplorerDialog);
                 var local = new Menus();
+                local.Scan(null, main: mainMenu);
+                Require(local.FocusedControl == mainMenu.StartButton &&
+                    local.Read() == Clean(mainMenu.StartText.text), "Main menu first option");
+                local.Scan(null);
+                Require(local.Count == 0 && local.Read().Length == 0, "No controls during transitions");
+                Logger.LogInfo("Menu check: main menu start or resume and silent transition passed");
                 Require(explorer.toggles.Length == 8 && explorer.labels.Length == 8, "Explorer option count");
                 for (int i = 0; i < 8; i++)
                 {

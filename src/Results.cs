@@ -102,6 +102,7 @@ namespace KrumitAccess
             if (!Enabled) return;
             instance.results = null;
             instance.travel = null;
+            instance.mainMenu = null;
             instance.finalBoard = null;
             instance.reviewing = false;
             instance.breakdown = null;
