@@ -1,0 +1,8 @@
+* text=auto
+*.dll binary
+*.ps1 text eol=crlf
+*.cs text eol=lf
+*.md text eol=lf
+Art.tsv -text
+lib/** -text
+notices/** -text

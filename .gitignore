@@ -1,0 +1,6 @@
+.work/
+bin/
+obj/
+dist/
+tests/bin/
+tests/obj/
